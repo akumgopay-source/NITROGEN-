@@ -11,6 +11,7 @@ jobs:
         run: |
           mkdir -p project
           unzip -o *.zip -d project
+          cat project/app/build.gradle.kts | grep -A 10 -i signing || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,9 +25,14 @@ jobs:
         run: |
           keytool -genkeypair -v -keystore project/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           keytool -genkeypair -v -keystore project/my-upload-key.jks -storepass password -alias upload -keypass password -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Upload,O=Nitrogen,C=ID"
-          ls -la project/*.jks project/*.keystore
       - name: Build APK Release
         working-directory: project
+        env:
+          KEYSTORE_PASSWORD: password
+          STORE_PASSWORD: password
+          KEY_PASSWORD: password
+          KEY_ALIAS: upload
+          KEYSTORE_ALIAS: upload
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
