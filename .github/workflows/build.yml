@@ -24,13 +24,12 @@ jobs:
       - name: Create debug keystore
         run: |
           keytool -genkeypair -v -keystore project/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          ls -la project/debug.keystore
-      - name: Build APK
+      - name: Build APK Release
         working-directory: project
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: Nitrogen-POS-APK
-          path: project/app/build/outputs/apk/debug/*.apk
+          name: Nitrogen-POS-Release
+          path: project/app/build/outputs/apk/release/*.apk
