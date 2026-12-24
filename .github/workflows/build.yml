@@ -11,11 +11,28 @@ jobs:
         run: |
           mkdir -p project
           unzip -o *.zip -d project
-          cat project/app/build.gradle.kts | grep -A 10 -i signing || true
+          ls -la
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Ganti nama dan icon jadi N2
+        run: |
+          ICON=$(ls IMG-*.jpg IMG-*.png *.jpg *.png 2>/dev/null | head -n 1)
+          echo "Icon file: $ICON"
+          RES=project/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for pair in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $pair
+            mkdir -p $RES/mipmap-$1
+            rm -f $RES/mipmap-$1/ic_launcher.webp $RES/mipmap-$1/ic_launcher_round.webp
+            convert "$ICON" -resize ${2}x${2}! $RES/mipmap-$1/ic_launcher.png
+            convert "$ICON" -resize ${2}x${2}! $RES/mipmap-$1/ic_launcher_round.png
+          done
+          find $RES -name "strings.xml" -exec sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">N2</string>|g' {} \;
+          sed -i 's|android:label="[^@][^"]*"|android:label="N2"|g' project/app/src/main/AndroidManifest.xml || true
+          grep -r "app_name" $RES/values/ || true
+          grep "android:label" project/app/src/main/AndroidManifest.xml || true
       - name: Create dummy google-services.json
         run: |
           cat > project/app/google-services.json << 'EOF'
@@ -38,5 +55,5 @@ jobs:
           ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: Nitrogen-POS-Release
+          name: N2-Release
           path: project/app/build/outputs/apk/release/*.apk
