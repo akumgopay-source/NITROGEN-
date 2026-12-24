@@ -25,6 +25,8 @@ jobs:
           files = glob.glob("IMG-*.jpg") + glob.glob("IMG-*.png") + glob.glob("*.jpg") + glob.glob("*.png")
           print("Icon candidates:", files)
           icon = Image.open(files[0]).convert("RGB")
+          w,h = icon.size
+          icon = icon.crop((int(w*0.11), int(h*0.11), int(w*0.89), int(h*0.89)))
           res = "project/app/src/main/res"
           shutil.rmtree(os.path.join(res, "mipmap-anydpi-v26"), ignore_errors=True)
           for name, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
