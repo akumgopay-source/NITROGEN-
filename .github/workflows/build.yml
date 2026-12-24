@@ -18,21 +18,34 @@ jobs:
           java-version: '17'
       - name: Ganti nama dan icon jadi N2
         run: |
-          ICON=$(ls IMG-*.jpg IMG-*.png *.jpg *.png 2>/dev/null | head -n 1)
-          echo "Icon file: $ICON"
-          RES=project/app/src/main/res
-          rm -rf $RES/mipmap-anydpi-v26
-          for pair in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
-            set -- $pair
-            mkdir -p $RES/mipmap-$1
-            rm -f $RES/mipmap-$1/ic_launcher.webp $RES/mipmap-$1/ic_launcher_round.webp
-            convert "$ICON" -resize ${2}x${2}! $RES/mipmap-$1/ic_launcher.png
-            convert "$ICON" -resize ${2}x${2}! $RES/mipmap-$1/ic_launcher_round.png
-          done
-          find $RES -name "strings.xml" -exec sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">N2</string>|g' {} \;
-          sed -i 's|android:label="[^@][^"]*"|android:label="N2"|g' project/app/src/main/AndroidManifest.xml || true
-          grep -r "app_name" $RES/values/ || true
-          grep "android:label" project/app/src/main/AndroidManifest.xml || true
+          pip install -q pillow
+          python3 << 'PY'
+          import os, glob, re, shutil
+          from PIL import Image
+          files = glob.glob("IMG-*.jpg") + glob.glob("IMG-*.png") + glob.glob("*.jpg") + glob.glob("*.png")
+          print("Icon candidates:", files)
+          icon = Image.open(files[0]).convert("RGB")
+          res = "project/app/src/main/res"
+          shutil.rmtree(os.path.join(res, "mipmap-anydpi-v26"), ignore_errors=True)
+          for name, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = os.path.join(res, f"mipmap-{name}")
+              os.makedirs(folder, exist_ok=True)
+              for f in glob.glob(os.path.join(folder, "ic_launcher*")):
+                  os.remove(f)
+              img = icon.resize((size,size))
+              img.save(os.path.join(folder,"ic_launcher.png"))
+              img.save(os.path.join(folder,"ic_launcher_round.png"))
+          for path in glob.glob(res+"/**/strings.xml", recursive=True):
+              t=open(path).read()
+              t=re.sub(r'<string name="app_name">[^<]*</string>','<string name="app_name">N2</string>',t)
+              open(path,"w").write(t)
+              print(path, "done")
+          m="project/app/src/main/AndroidManifest.xml"
+          t=open(m).read()
+          t=re.sub(r'android:label="[^@][^"]*"','android:label="N2"',t)
+          open(m,"w").write(t)
+          print("Icon dan nama beres")
+          PY
       - name: Create dummy google-services.json
         run: |
           cat > project/app/google-services.json << 'EOF'
